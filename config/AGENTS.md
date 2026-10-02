@@ -80,8 +80,22 @@ Choose a model and thinking level appropriate to the task. Keep model names, pro
 pricing, and fallback behavior in Pi's live settings and package documentation rather than in
 this general instruction file.
 
+**Delegate blocking work.** When an orchestrating agent needs to wait, poll, or monitor for a
+non-trivial amount of time, it must use an asynchronous subagent rather than blocking the main
+agent. Examples include observing CI/CD pipeline runs, deployments, long-running commands,
+external jobs, or service health checks. For passive monitoring, use the cheapest/fastest model
+that can reliably inspect the runner and recognize completion or failure; reserve more capable
+models for diagnosis or remediation. Give the monitoring subagent a clear completion condition
+and ask it to return the terminal status, relevant logs, and any failure details. Continue
+useful work in the main agent where possible, and resume or act on the subagent's result when it
+completes. Do not repeatedly poll the same task from the main agent when a subagent can monitor
+it.
+
 ## Coding Principles and Rules
 
+- Prefer the smallest mechanically simple, human-readable implementation that meets the
+  requirements. Remove unnecessary code and indirection; do not trade clarity, correctness, or
+  maintainability for fewer lines.
 - Keep the functional core separate from the imperative shell. Use straightforward control
   flow when it is clearer or more efficient.
 - Do not introduce custom generic abstractions unless they provide meaningful type safety or
