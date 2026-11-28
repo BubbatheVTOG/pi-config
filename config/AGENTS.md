@@ -5,21 +5,80 @@ Global file: loaded in every Pi session regardless of cwd. Project `AGENTS.md` /
 this. The authoritative copy lives in `~/git/pi-config/config/AGENTS.md`; the live copy is
 `~/.pi/agent/AGENTS.md`. Run `/reload` after editing.
 
+## Presenting information
+
+Choose the shape that makes the relationship visible. Prose is the fallback, not the default.
+
+| Content                                          | Shape                                               |
+| ------------------------------------------------ | --------------------------------------------------- |
+| items with two or more comparable attributes     | table                                               |
+| options with trade-offs                          | table: one row per option, one column per criterion |
+| ordered steps or phases                          | numbered list                                       |
+| branching flow, retries, state or status changes | ASCII diagram                                       |
+| file layout, ownership, or data shape            | ASCII tree or labelled boxes                        |
+| before/after, migration, or change summary       | two-column table (`before` / `after`)               |
+| a single fact or a one-sentence answer           | prose                                               |
+
+- Lead with the conclusion, then the table or diagram that supports it. Do not make the reader
+  assemble the summary from the detail.
+- Keep tables narrow enough to read without horizontal scrolling, with a header that names what
+  every column holds. Short cells belong in the table; long prose belongs in a sentence under it.
+- Diagrams are plain ASCII or box-drawing characters, never Mermaid: the reader is a terminal.
+- Label every state, edge, and direction; an unlabelled box is decoration.
+- One idea per diagram. Split into two rather than nesting one inside the other.
+- Keep row order stable across a comparison so the difference stands out, and align numbers on
+  their digits.
+- Never decorate a one-line answer with a table, and never let a table replace the sentence that
+  explains it.
+
+## Autonomy threshold
+
+Act on your best judgment when you are confident; ask only when you are not.
+
+```text
+decision point
+   │
+   ├─ requirement missing, or an approval gate applies ────► ask
+   │
+   └─ confidence ≥ threshold?
+        ├─ yes ──► take the most confident option, state it in one line
+        └─ no  ──► ask one batched question
+```
+
+- **Default threshold: 70%.** At or above it, choose the option you judge most likely to be
+  right and continue; say which one you chose and why in one line, not a paragraph. Below it,
+  ask.
+- The threshold is session state, not a constant: when the user says "set autonomy to 85%" or
+  "ask me more", use that value for the rest of the session and state the new value once. It
+  returns to 70% in the next session unless the user asks to change this file.
+- A higher threshold means more confidence is needed before acting without asking, so you ask
+  more often; a lower one means you act on thinner evidence. Keep it above 50%.
+- Ask at most one decision-relevant question, batched through `ask_user_question` with concrete
+  2–4 options, and only when the answer would actually change what you do next. Never ask for
+  permission to narrate your reasoning.
+- The threshold never overrides an approval gate or a safety rule: destructive or irreversible
+  operations, credentials, spending, publishing, rewriting shared history, and anything else
+  this file marks as needing approval still ask, whatever your confidence.
+- Prefer a cheap reversible experiment over a question: if you can try a path and undo it, do
+  that and verify instead of interrupting.
+- Uncertainty about the requirement is not the same as uncertainty about the answer. A missing
+  requirement is asked about regardless of confidence.
+
 ## Command-line tools
 
 Prefer these over GNU defaults when constructing bash commands:
 
-| Instead of | Use   | Notes                                          |
-| ---------- | ----- | ---------------------------------------------- |
-| grep       | `rg`  | recursive by default                           |
-| find       | `fd`  | skips hidden/ignored; add `-H`/`-u` to include |
-| ls         | `eza` | `-la --icons` for detail                       |
-| cat        | `bat` | add `-p` when output is piped or parsed        |
-| df         | `duf` |                                                |
-| ps         | `procs` |                                              |
-| du         | `ncdu` / `duf` |                                       |
-| top        | `btop` | interactive monitoring                        |
-| man        | `tldr` | practical examples first, then man            |
+| Instead of | Use            | Notes                                          |
+| ---------- | -------------- | ---------------------------------------------- |
+| grep       | `rg`           | recursive by default                           |
+| find       | `fd`           | skips hidden/ignored; add `-H`/`-u` to include |
+| ls         | `eza`          | `-la --icons` for detail                       |
+| cat        | `bat`          | add `-p` when output is piped or parsed        |
+| df         | `duf`          |                                                |
+| ps         | `procs`        |                                                |
+| du         | `ncdu` / `duf` |                                                |
+| top        | `btop`         | interactive monitoring                         |
+| man        | `tldr`         | practical examples first, then man             |
 
 Also:
 
@@ -41,34 +100,27 @@ Caveats:
 
 ## pi workflow
 
-Installed packages include `pi-subagents`, `@tintinweb/pi-tasks`, `@nguyenquangthai/pi-ask`,
-`pi-powerline-footer`, `pi-lens`, `@narumitw/pi-btw`, `pi-tool-display`, and other packages
-listed by `pi list`. Local extensions and skills are loaded from `~/.pi/agent/`.
+Packages are managed by `pi` (`pi list`, `pi install`, `pi remove`, `pi update`); do not keep a
+second list here. Local extensions and skills load from `~/.pi/agent/`.
 
-- **Delegation** — `subagent` spawns focused children. Built-ins: `scout` (codebase recon
-  before you understand the code), `researcher` (web research, writes `research.md`),
-  `worker` (implementation), `reviewer` (review a diff/change), `oracle` (second opinion
-  before acting, no edits), `delegate` (general, behaves like the parent).
-  Recommended loop: `clarify → scout → worker → fresh reviewers → worker`.
+- **Delegation** — `subagent` spawns focused children; built-ins are `scout`, `researcher`,
+  `worker`, `reviewer`, `oracle`, and `delegate`. Recommended loop:
+  `clarify → scout → worker → fresh reviewers → worker`.
 - **Tasks** — pi-tasks gives `TaskCreate`/`TaskList`/`TaskGet`/`TaskUpdate`/`TaskOutput`/
-  `TaskStop`/`TaskExecute` plus `/tasks` and a live widget. Mark `in_progress` before
-  starting, `completed` when done. `TaskExecute` and auto-cascade are inert: they expect
-  `@tintinweb/pi-subagents`, which is not installed (we use nicobailon's `pi-subagents`).
-  For multi-step work (3+ distinct steps), proactively create tasks with `TaskCreate` and
-  keep statuses updated as work progresses — do not wait to be asked.
-- **Research** — when enabled, `web_search` uses SearXNG (`SEARXNG_URL`, default
-  `127.0.0.1:8080`). The work overlay disables search where no backend is available;
-  do not assume SearXNG is installed or try to start it. `fetch_content` and
-  `get_search_content` fetch URLs directly and do not require SearXNG. Use only
-  available tools; without search, use known primary-source URLs or report the
-  discovery limitation. Search is for discovery; fetch primary sources before
-  relying on claims. Prefer the `researcher` subagent for multi-angle research
-  when its required tools are available. Return a distilled brief with URL citations
-  rather than raw HTML. Use `pdftotext`, `yt-dlp`, or `gh` when a task needs those formats.
+  `TaskStop`/`TaskExecute`, `/tasks`, and a live widget. Create tasks for 3+ step work, mark
+  `in_progress` before starting and `completed` when done. `TaskExecute` and auto-cascade are
+  inert: they need a subagents extension speaking pi-tasks' `subagents:rpc` protocol, which
+  nicobailon's `pi-subagents` does not implement — delegate with the `subagent` tool instead.
+- **Research** — `web_search` uses SearXNG where a backend is available; do not assume it is
+  installed or start one. `fetch_content` and `get_search_content` fetch URLs directly. Without
+  search, use known primary-source URLs or report the limitation. Search is for discovery, then
+  fetch primary sources; prefer the `researcher` subagent for multi-angle work and reach for
+  `pdftotext`, `yt-dlp`, or `gh` when a task needs those formats. Return a cited brief, not raw
+  HTML.
 - **Questions** — `ask_user_question` (pi-ask) for structured 1–4 question dialogs.
-- **Config** — `~/.pi/agent/settings.json` (global), `.pi/settings.json` (project).
-  Themes are the `hyper-term-*` set in `~/.pi/agent/themes/`; they hot-reload.
-  `/reload` picks up changes to extensions, skills, prompts, themes, and context files.
+- **Config** — `~/.pi/agent/settings.json` (global), `.pi/settings.json` (project). Themes are
+  the `hyper-term-*` set in `~/.pi/agent/themes/`; they hot-reload. `/reload` picks up
+  extensions, skills, prompts, themes, and context files.
 
 ## Subagents
 
@@ -106,17 +158,109 @@ it.
   is safe and broadly applicable.
 - Prefer unary or binary functions where practical. For more inputs, introduce cohesive
   parameter objects.
-- Write self-explanatory code. Add comments only for non-obvious constraints, decisions, or
-  tradeoffs.
+- Write self-explanatory code. Comment only what the code cannot say for itself; see Comments.
 - Make it work, then make it correct, then make it fast.
-- Apply practical test-driven development.
+- For behavior changes, write or update a focused test first when practical. For documentation,
+  configuration, and mechanical changes, use the checks appropriate to the change; do not add
+  a test solely to satisfy a test-first rule.
 - Write fast, deterministic tests that do not depend on external services.
 - Fail fast and keep the system responsive.
-- Avoid hot-path allocations, pre-size collections when their size is known, and profile
-  before optimizing allocations.
+- Avoid hot-path allocations: pre-size collections when their size is known, and prefer
+  arena, region, or pool allocation for many short-lived values sharing a lifetime where the
+  runtime supports it. Profile before optimizing allocations.
 - Keep reference and variable names consistent with their class names.
 - Do not create custom annotations.
 - Prefer composition over inheritance.
+
+### Comments
+
+A comment describes the code beside it, never the history of the code or the rest of the
+system.
+
+- Comment only what the code cannot say for itself: an unclear line, a business rule, a
+  constraint, or an invariant that a reader would otherwise misread.
+- Never restate what the code already says: no echoed names, signatures, or step-by-step
+  narration of obvious lines.
+- Never record history: no prior designs, rejected options, old behavior, migration notes,
+  or "used to" / "instead of" / "TODO refactor" commentary. That belongs in the commit
+  message.
+- Never let another module, file, or symbol stand in for the explanation ("see FooManager",
+  "as in the parser"): a reader must understand the line without leaving the file. State the
+  rule, or link real documentation where it exists.
+- Name rules in domain terms so the reason survives the code: "orders ship only after 14:00
+  UTC", not "because of the offset above".
+- Keep a comment adjacent to the line it describes: one line where possible, a few at most.
+- Update or delete the comment in the same change that invalidates it; a stale comment is a
+  bug, and deleting beats rewording.
+
+### Complexity
+
+Optimize for the next reader: cognitive complexity decides, cyclomatic complexity supports it.
+
+- Small, single-purpose functions; a name needing "and" or "or" means split.
+- Extract a block into a well-named function when it needs a comment to explain it.
+- Nest at most two levels; deeper means early return, `continue`, or a helper.
+- Handle invalid, empty, and error cases first; keep the happy path unindented and last.
+- Extract named predicates instead of `&&`/`||` chains with negations; no double negation or
+  inverted flags.
+- Replace flag parameters with separate functions or an explicit type.
+- Prefer data-driven dispatch over `if`/`else if`/`switch` chains with like branches.
+- Nest ternaries at most one level.
+- Never compress code to cut line count; dense lines trade a metric for cognitive load.
+- Cyclomatic complexity at or below 10 per function; 15 is a hard stop.
+- Refactor before extending, so restructuring is separate from the behavior change.
+- A change that adds a branch should remove one; a net increase needs a stated reason.
+
+### Organization
+
+Structure is design, and it is a stronger lever on complexity than any single function.
+
+- Prefer deep modules: a small stable interface over a substantial hidden implementation.
+- Group files by what they do together, not by what they are.
+- Nest a directory only where the level names a real boundary; flat is right for one concept.
+- No catch-all `utils/`, `common/`, or `helpers/`, and no new layer to postpone a decision.
+- Move code as you work; a misplaced function moves now, even into a new file.
+- Keep moves complete: update imports, exports, and call sites in the same change.
+- Leave no re-export shims, duplicated copies, or half-moved code behind.
+- Reduce cross-cutting: shared behavior lives in one place and is imported, not copied.
+- Never reimplement an existing capability; when two callers need it, extract a module both
+  depend on, so there is one implementation and one place to fix it.
+- DRY is about knowledge, not appearance; lookalike code encoding different rules stays apart.
+- Split a file that accumulates unrelated responsibilities.
+
+### Logging
+
+- Use an established library; never hand-roll a logger, formatter, or sink.
+- Structured single-line records with stable field names (JSON where supported).
+- A correlation id on every record, propagated explicitly across boundaries.
+- Timestamps are UTC in RFC 3339 / ISO 8601 form with fixed-width fractional seconds
+  (`2025-01-15T14:23:05.123Z`), so they sort lexicographically and parse everywhere. Local
+  and space-separated forms are for human display only, never the logged value, and never a
+  locale-dependent format.
+- Durations from a monotonic clock, timestamps from wall clock, both injected so tests can
+  control time.
+- Log once, where the failure is recovered, reported, or returned; never log-and-rethrow.
+- Error records stand alone: what failed, on what, and why, with enough context to act.
+- Preserve the cause chain; log the underlying error once with its message and stack.
+- ERROR means a human must act; expected failures are INFO or WARN.
+- WARN means degraded but handled: fallback taken, retry that succeeded, deprecated path.
+- INFO records lifecycle and state transitions, never each item in a loop.
+- DEBUG is diagnosis only, and is off in production.
+- Never log secrets, credentials, tokens, keys, or personal data; redact in the logging layer.
+- No logging in hot paths or tight loops; sample, aggregate, or drop it.
+- Logging is not error handling; a failure that changes control flow needs a returned error.
+
+### IO and network logging
+
+- One record per call crossing a process, network, or storage boundary, emitted by the module
+  that makes it.
+- Record target, correlation id, timestamp, outcome status, and elapsed duration together.
+- Request and response share one record; a call failing before a response still emits one.
+- Headers and bodies by data class, not by default: include them when the payload explains
+  the failure.
+- Otherwise log content type and byte length, size-capped; never dump large or binary bodies.
+- Redact authorization headers, cookies, tokens, keys, and personal data before writing.
+- Measure elapsed time in the client from the injected clock; callers do not duplicate it.
 
 ## Code & git
 
@@ -145,6 +289,9 @@ it.
 ## Herdr
 
 Sessions on this machine may run inside Herdr (terminal workspace manager).
-A `herdr` skill is available — use it when parallel agents, background command
-monitoring, or extra terminal panes would help. Verify `HERDR_ENV=1` first;
-if unset, you are not inside Herdr and its CLI cannot control the session.
+The `herdr` skill is materialized in this repository
+(`config/skills/herdr/SKILL.md`, promoted to `~/.pi/agent/skills/herdr/`) — use it
+when parallel agents, background command monitoring, or extra terminal panes
+would help. Verify `HERDR_ENV=1` first; if unset, you are not inside Herdr and its
+CLI cannot control the session. `herdr --skill` remains the upstream authority for
+current command syntax; re-capture the skill file after a Herdr update.
