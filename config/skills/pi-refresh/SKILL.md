@@ -14,8 +14,12 @@ gate is marked (those need user approval before acting).
 
 ```bash
 pi list                       # current packages and pinned refs
-pi update --extensions        # reconcile package checkouts (does not move pins)
+pi update --all               # update Pi itself AND reconcile package checkouts (does not move pins)
 ```
+
+`pi update` alone updates only Pi; `pi update --extensions` alone updates only
+packages. Gate: updating Pi itself is a separate approval from reconciling
+packages — say which of the two (or both) you are about to run.
 
 ## 2. Reconcile pins against the repo
 
@@ -28,12 +32,17 @@ report the exact spec deltas and get approval before changing either file.
 
 ## 3. Repo drift check (promotion direction: repo -> live)
 
-For each tracked `config/` and `extensions/` file, compare with the same path
-under `~/.pi/agent/`. Promote repo -> live; the repo is the source of truth.
+Map tracked paths to live paths explicitly — they are not all the same shape:
+`config/<path>` -> `~/.pi/agent/<path>` (strip the `config/` prefix), while
+`extensions/<path>` -> `~/.pi/agent/extensions/<path>` (keep the prefix).
+Compare each tracked file with its mapped live path. Promote repo -> live;
+the repo is the source of truth.
 
 Expected per-machine differences, NOT drift (see pi-config README):
 
-- the GitLab Duo provider package (work machines only, deliberately unpinned)
+- the GitLab Duo provider package: its pin IS tracked in the baseline
+  `config/settings.json` (it belongs to the work host); whether a given
+  machine's live settings install it varies per machine
 - `models.json` contents (per-machine providers/credentials)
 - `settings.work.json` is a delta, merged manually on work machines only
 

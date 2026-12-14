@@ -43,7 +43,7 @@ pi update --extensions
 The current custom bash renderer is installed natively as:
 
 ```text
-git:github.com/BubbatheVTOG/pi-boxed-tools@dfa1243f2c106d56b69f68c8fcfc9677ac0baa1a
+git:github.com/BubbatheVTOG/pi-boxed-tools@96d414c69b56334382f47493f8b34f7f068d9172
 ```
 
 Voice and the local/cloud toggle are native Git packages pinned in
@@ -77,14 +77,14 @@ jq -s '.[0] * .[1]' ~/.pi/agent/settings.json config/settings.work.json > /tmp/s
 pi install <your Duo provider package source>
 ```
 
-The Duo provider, its model catalog, and the private skills live in their own
-repositories; credentials stay in the environment or `~/.pi/agent/auth.json`.
-This repository is public, so the Duo provider's internal source URL and commit
-pin are deliberately not tracked in either settings file. A work machine will
-always show that package in `pi list` and in its live `~/.pi/agent/settings.json`
-without a matching entry here: that is expected, not drift. Pinning it would
-also need a merge change, because `jq -s '.[0] * .[1]'` replaces arrays and a
-`packages` key in the work delta would drop the baseline packages.
+The Duo provider and its model catalog live in their own repository; the
+private skills live in theirs. The Duo package pin IS tracked in the baseline
+`config/settings.json` — it belongs to the work host, so a personal host's
+live settings may omit it (and the work host's live settings will show it in
+`pi list`): that difference is expected, not drift. Credentials stay in the
+environment or `~/.pi/agent/auth.json`, never in this repository. Keep the
+work delta free of a `packages` key: `jq -s '.[0] * .[1]'` replaces arrays,
+so a `packages` key there would drop the baseline packages.
 If a machine still has a leftover `~/.pi/agent/extensions/agent-voice`
 (either a stale symlink, or a frozen file copy from before the extension moved
 into its own repo — the copy is a plain `cp` with no `.git` and read-only

@@ -317,8 +317,8 @@ while [ "$k" -lt "$TAGCOUNT" ]; do
 done
 
 if [ "$PROBE" = 1 ]; then
-  probed=$(grep -c 'not probed (stopped early)' "$VERDICTS" || true)
-  [ "$probed" = "$TAGCOUNT" ] && echo "warning: no data-policy probe produced a verdict; the table is unverified" >&2
+  conclusive=$(grep -cE '^(ok|not ZDR)$' "$VERDICTS" || true)
+  [ "$conclusive" = 0 ] && echo "warning: no data-policy probe produced a conclusive verdict; the table is unverified" >&2
 fi
 
 jq -r '

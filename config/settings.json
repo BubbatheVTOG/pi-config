@@ -23,7 +23,6 @@
     "npm:@sting8k/pi-vcc@0.11.2",
     "npm:pi-cache-optimizer@2.10.5",
     "git:github.com/BubbatheVTOG/pi-jev-anti-slop@5c474a91376a70931255f810892bb14d0868b37d",
-    "git:github.com/BubbatheVTOG/pi-jev-tool-guard@defaf2d409ee38363644fd543c0f204dee64aa93",
     "git:github.com/BubbatheVTOG/pi-jev-redact@7a7faec62e0dfc83c583aaebd2d598850f4e15fe",
     "git:gitlab.com/bubbathevtog/pi-gitlab-duo-provider@021fb95e777a98795cda2c24369ddcb17e6aee47"
   ],

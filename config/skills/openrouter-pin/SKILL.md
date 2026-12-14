@@ -55,7 +55,7 @@ every endpoint, then free filtering, then probes only for what survives. Probes
 are the only per-endpoint cost, so thresholds go *before* them.
 
 ```text
-membership set (1 call, cached 12h) ─ endpoints.json (1 call, cached 600s)
+endpoints.json (1 call, cached 600s) ─ membership set (1 call, cached 12h)
         │  model not in set? stop now, zero probes
         ▼
 region ─ capabilities ─ health ─ slice ─ probe survivors ─ rank
@@ -208,9 +208,10 @@ Run all three; report which passed.
 
 ```bash
 python3 - <<'PY'
-import json, jsonschema
-s=json.load(open("/home/bubba/.npm-global/lib/node_modules/@earendil-works/pi-coding-agent/schemas/models.schema.json"))
-jsonschema.Draft202012Validator(s).validate(json.load(open("/home/bubba/.pi/agent/models.json")))
+import json, jsonschema, os, subprocess
+root=subprocess.check_output(["npm", "root", "-g"], text=True).strip()
+s=json.load(open(os.path.join(root, "@earendil-works/pi-coding-agent/schemas/models.schema.json")))
+jsonschema.Draft202012Validator(s).validate(json.load(open(os.path.expanduser("~/.pi/agent/models.json"))))
 print("schema ok")
 PY
 pi --list-models | rg '<provider-id>'

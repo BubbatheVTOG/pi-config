@@ -124,7 +124,7 @@ Mark the checkpoints where you will stop and report rather than continue.
 
 Before step one — *after* the go — inspect current refs and work, confirm the
 toolchain, capture the green baseline, agree a recoverable checkpoint and rollback,
-then review and update the task list (step 7). Follow the repository's branch policy;
+then review and update the task list created in step 7. Follow the repository's branch policy;
 a go is not permission to create a feature branch, stash, publish or reload.
 
 For genuinely uncertain plans, run `oracle` over the finished plan for a second
@@ -205,25 +205,30 @@ Rules for the gate:
 
 ## Asking follow-up questions
 
-Use `ask_user_question` (from pi-ask) at every real decision point: after
-recon and before committing to an approach, and again when the draft plan has
-tradeoffs the user should own.
+Use `ask_user_question` (from `@weihannpmgo/pi-ask-user-question`) at every
+real decision point: after recon and before committing to an approach, and
+again when the draft plan has tradeoffs the user should own.
 
-Rules:
+Rules (the tool's actual schema — unsupported fields are rejected):
 
-- 1–4 questions per call, each with 2–4 options. Every option needs a `value`
-  (stable key) and a `label` (shown to the user).
-- Mark the option you'd recommend with `recommended: true` — it moves to the top
-  with a hint, but is never pre-selected.
+- 1–4 questions per call. Each question needs a `question`, a `header`
+  (≤ 16 characters), and 2–4 `options`.
+- Every option needs a `label` (≤ 60 characters, shown to the user) and a
+  `description` explaining what the choice means or its trade-offs. An
+  optional `preview` can show a mockup, snippet, or diagram for the focused
+  option (single-select only).
+- To recommend an option, put it first and append "(Recommended)" to its
+  label. There is no `recommended` field.
 - Use `multiSelect: true` only when combinations are meaningful (traversal
   tradeoffs, which checks to run, which risks to accept).
-- Use `showWhen: { questionId, equals }` for one level of conditional follow-up
-  (e.g. only ask about migrations after "yes, schema changes").
-- Keep `header` ≤ 12 characters. Never add an "Other" option — it is automatic.
-- `required: false` lets the user explicitly skip a question; otherwise submit
-  is blocked until visible required questions are answered.
+- There are no conditional (`showWhen`) or `required` fields: ask follow-ups
+  in a later call once the earlier answers are known, and expect partial
+  answers — the user can submit with some questions unanswered or press Esc
+  to abandon the questionnaire.
+- Never author an "Other" or "Type something." option — the tool appends
+  that row itself, and those labels are reserved and rejected.
 - Ask about **decisions**, not facts you can look up. Batch them — one dialog
-  with a conditional chain beats three interruptions.
+  beats three interruptions.
 
 Good moments to ask:
 
@@ -238,7 +243,7 @@ Good moments to ask:
 Write the plan to `PLAN.md` only if the user wants it on disk — otherwise present
 it in chat. Either way the shape is:
 
-```markdown
+````markdown
 # Plan: <goal>
 
 ## Goal
@@ -278,7 +283,7 @@ Parallel: #1 and #2 can start together.
 
 ## Open questions
 Anything still unresolved, with who answers it.
-```
+````
 
 Keep it tight — a plan nobody reads is a plan that doesn't reduce risk. Update
 the checkboxes as you execute, and re-plan explicitly if reality diverges
