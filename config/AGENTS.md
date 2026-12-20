@@ -154,8 +154,7 @@ it.
   eliminate real duplication.
 - Avoid nested control flow: use guards, invert conditions, or extract cohesive operations.
 - Prefer immutable records or simple data classes for data.
-- Define interfaces only at meaningful boundaries; use default methods only for behavior that
-  is safe and broadly applicable.
+- Define interfaces only at meaningful boundaries.
 - Prefer unary or binary functions where practical. For more inputs, introduce cohesive
   parameter objects.
 - Write self-explanatory code. Comment only what the code cannot say for itself; see Comments.
@@ -169,8 +168,16 @@ it.
   arena, region, or pool allocation for many short-lived values sharing a lifetime where the
   runtime supports it. Profile before optimizing allocations.
 - Keep reference and variable names consistent with their class names.
-- Do not create custom annotations.
 - Prefer composition over inheritance.
+
+### Language-specific rules
+
+Language-neutral rules apply everywhere; rules naming a language apply only when writing it.
+
+#### Java
+
+- Do not create custom annotations.
+- Use interface default methods only for behavior that is safe and broadly applicable.
 
 ### Comments
 
