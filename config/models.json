@@ -7,7 +7,7 @@
       "baseUrl": "https://ai.xorro.tech/v1",
       "models": [
         {
-          "contextWindow": 256000,
+          "contextWindow": 1048576,
           "cost": {
             "cacheRead": 0,
             "cacheWrite": 0,
@@ -19,7 +19,7 @@
             "text"
           ],
           "maxTokens": 65536,
-          "name": "bubba (local vLLM)",
+          "name": "bubba",
           "reasoning": true,
           "samplingParams": {
             "min_p": 0.0,
