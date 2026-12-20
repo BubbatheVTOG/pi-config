@@ -2,8 +2,8 @@
   "$schema": "https://pi.dev/schemas/settings.schema.json",
   "collapseChangelog": true,
   "enableSkillCommands": true,
-  "defaultModel": "bubba",
-  "defaultProvider": "local",
+  "defaultModel": "deepseek/deepseek-v4.1-flash-1214",
+  "defaultProvider": "or",
   "hideThinkingBlock": false,
   "packages": [
     "npm:@weihannpmgo/pi-ask-user-question@1.0.0",
