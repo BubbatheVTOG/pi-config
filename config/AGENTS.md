@@ -154,8 +154,7 @@ it.
   eliminate real duplication.
 - Avoid nested control flow: use guards, invert conditions, or extract cohesive operations.
 - Prefer immutable records or simple data classes for data.
-- Define interfaces only at meaningful boundaries; use default methods only for behavior that
-  is safe and broadly applicable.
+- Define interfaces only at meaningful boundaries.
 - Prefer unary or binary functions where practical. For more inputs, introduce cohesive
   parameter objects.
 - Write self-explanatory code. Comment only what the code cannot say for itself; see Comments.
@@ -169,8 +168,16 @@ it.
   arena, region, or pool allocation for many short-lived values sharing a lifetime where the
   runtime supports it. Profile before optimizing allocations.
 - Keep reference and variable names consistent with their class names.
-- Do not create custom annotations.
 - Prefer composition over inheritance.
+
+### Language-specific rules
+
+Language-neutral rules apply everywhere; rules naming a language apply only when writing it.
+
+#### Java
+
+- Do not create custom annotations.
+- Use interface default methods only for behavior that is safe and broadly applicable.
 
 ### Comments
 
@@ -192,6 +199,37 @@ system.
 - Keep a comment adjacent to the line it describes: one line where possible, a few at most.
 - Update or delete the comment in the same change that invalidates it; a stale comment is a
   bug, and deleting beats rewording.
+
+### Documentation
+
+Documentation lets a reader use, operate, or safely change the artifact. Write it as if the
+code had always been this way: describe the artifact as it exists now, alongside the change.
+Concise is not terse — keep every fact the reader needs to act, and cut only words,
+repetition, and restatement.
+
+- Each fact has one home: README for orientation and setup, docstrings and types for the API
+  contract, comments for non-obvious local constraints, a runbook for operations. Do not
+  repeat a fact in a second place.
+- Document what names, types, signatures, and tests cannot say: preconditions,
+  postconditions, invariants, ordering, side effects, limits, failure modes, security
+  constraints.
+- Keep the feedback signals: exact error messages, exit codes, invariants, and validation
+  checks a reader uses to verify behavior; compress the prose around them, never the signals.
+- One minimal runnable example of the common path; optional variants belong in the signature.
+- Explain "why" only as a present-tense constraint ("orders ship only after 14:00 UTC"), never
+  as a story. No decisions, rationale, or rejected options.
+- No narration of change: no "added", "updated", "now supports", "previously", dates, or
+  release history. Runtime and dependency version requirements are current facts and belong.
+- No filler: no background, motivation, marketing adjectives ("simple", "robust", "seamless"),
+  or empty template headings ("Overview", "Summary").
+- If deleting a sentence leaves the reader equally able to act, delete it. Prefer short
+  declarative sentences; bullets for parallel facts; never a walkthrough of the code.
+- When behavior shrinks or a fact moves, delete the old text. Never append a correction;
+  stale docs are worse than none.
+- When you find documentation that contradicts the code, fix it in the same change, or delete
+  the stale text if the fact no longer belongs. Never leave a known inconsistency or document
+  around it.
+- Changelogs and decision records are historical by design; write one only when asked.
 
 ### Complexity
 
