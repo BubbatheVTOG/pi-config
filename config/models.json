@@ -1,6 +1,43 @@
 {
   "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
+    "josh": {
+      "api": "openai-completions",
+      "apiKey": "$JOSH_API_KEY",
+      "baseUrl": "https://josh.xorro.tech/v1",
+      "models": [
+        {
+          "contextWindow": 1048576,
+          "cost": {
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "input": 0,
+            "output": 0
+          },
+          "id": "josh",
+          "input": [
+            "text"
+          ],
+          "maxTokens": 65536,
+          "name": "josh",
+          "reasoning": true
+        }
+      ]
+    },
+    "lfm-vllm": {
+      "api": "openai-completions",
+      "baseUrl": "http://192.168.1.5:8000/v1",
+      "models": [
+        {
+          "id": "bubba",
+          "input": [
+            "text"
+          ],
+          "name": "LFM 2.5 8B",
+          "reasoning": false
+        }
+      ]
+    },
     "vllm": {
       "api": "openai-completions",
       "apiKey": "$VLLM_API_KEY",
@@ -32,20 +69,6 @@
           "thinkingLevelMap": {
             "xhigh": "xhigh"
           }
-        }
-      ]
-    },
-    "lfm-vllm": {
-      "api": "openai-completions",
-      "baseUrl": "http://192.168.1.5:8000/v1",
-      "models": [
-        {
-          "id": "bubba",
-          "name": "LFM 2.5 8B",
-          "input": [
-            "text"
-          ],
-          "reasoning": false
         }
       ]
     }
