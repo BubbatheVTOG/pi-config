@@ -81,3 +81,5 @@ sessions, not mid-session calls).
 - ZDR + `data_collection: deny` stay in the same routing object; a floor narrows the eligible
   set, it does not replace the ZDR filter.
 - Probes cost money: 20 probes × 4 floors is well under a cent on a flash model.
+
+Standalone public copy: https://github.com/BubbatheVTOG/openrouter-zdr-routing
