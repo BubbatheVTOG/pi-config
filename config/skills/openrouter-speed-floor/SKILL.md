@@ -1,6 +1,8 @@
 ---
 name: openrouter-speed-floor
 description: Choose a preferred_min_throughput speed floor for an OpenRouter model by benchmarking floors (speed vs projected monthly cost), then write it into pi's models.json. Use when the user wants a model faster without overpaying, asks which speed floor to set, or wants the speed/cost trade-off for a model across ZDR endpoints.
+license: MIT
+compatibility: Requires Python 3 and OPENROUTER_API_KEY in the environment.
 ---
 
 # OpenRouter speed floor
