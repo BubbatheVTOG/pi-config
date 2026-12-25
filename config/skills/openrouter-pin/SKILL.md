@@ -1,6 +1,7 @@
 ---
 name: openrouter-pin
-description: Pick and pin an OpenRouter endpoint for one model. Fetches every endpoint of a model ID, keeps those that serve zero-data-retention (ZDR) and no-training traffic, ranks them by measured speed and cost, asks the user to choose, then writes the provider block into ~/.pi/agent/models.json. Use when the user asks which OpenRouter provider or endpoint to use, asks for ZDR / no-training / US-region routing, or wants speed and cost compared across OpenRouter providers.
+description: Pick and pin an OpenRouter endpoint for one model. Fetches every endpoint of a model ID, keeps those that serve zero-data-retention (ZDR) and no-training traffic, ranks them by measured speed and cost, asks the user to choose, then writes the provider block into ~/.pi/agent/models.json. Use when the user asks which OpenRouter provider or endpoint to use, asks for ZDR / no-training / US-region routing, or wants speed and cost compared across OpenRouter providers. Use for an explicit single-endpoint pin (only/order); for a soft throughput floor (preferred_min_throughput p50/p90) that keeps all eligible providers, use openrouter-speed-floor instead.
+
 ---
 
 # OpenRouter endpoint pin
