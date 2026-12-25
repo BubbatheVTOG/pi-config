@@ -3,7 +3,7 @@
   "collapseChangelog": true,
   "enableSkillCommands": true,
   "defaultModel": "deepseek/deepseek-v4.1-flash-1214",
-  "defaultProvider": "or",
+  "defaultProvider": "openrouter",
   "hideThinkingBlock": false,
   "packages": [
     "npm:@weihannpmgo/pi-ask-user-question@1.0.0",
@@ -20,8 +20,8 @@
     "npm:pi-lens@4.6.2",
     "npm:@narumitw/pi-cache-hit-monitor@0.1.13",
     "npm:pi-prefill",
-    "npm:@sting8k/pi-vcc@0.13.1",
-    "npm:pi-cache-optimizer@2.10.13",
+    "npm:@sting8k/pi-vcc@0.13.2",
+    "npm:pi-cache-optimizer@2.10.14",
     "git:github.com/BubbatheVTOG/pi-jev-anti-slop@5c474a91376a70931255f810892bb14d0868b37d",
     "git:gitlab.com/bubbathevtog/pi-gitlab-duo-provider@021fb95e777a98795cda2c24369ddcb17e6aee47"
   ],
