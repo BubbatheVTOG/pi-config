@@ -1,10 +1,3 @@
-# AGENTS.md — global context for pi on this machine
-
-Global file: loaded in every Pi session regardless of cwd. Project `AGENTS.md` /
-`CLAUDE.md` files from the working directory and its parents still load on top of
-this. The authoritative copy lives in `~/git/pi-config/config/AGENTS.md`; the live copy is
-`~/.pi/agent/AGENTS.md`. Run `/reload` after editing.
-
 ## Presenting information
 
 Choose the shape that makes the relationship visible. Prose is the fallback, not the default.
@@ -64,84 +57,23 @@ decision point
 - Uncertainty about the requirement is not the same as uncertainty about the answer. A missing
   requirement is asked about regardless of confidence.
 
-## Command-line tools
-
-Prefer these over GNU defaults when constructing bash commands:
-
-| Instead of | Use            | Notes                                          |
-| ---------- | -------------- | ---------------------------------------------- |
-| grep       | `rg`           | recursive by default                           |
-| find       | `fd`           | skips hidden/ignored; add `-H`/`-u` to include |
-| ls         | `eza`          | `-la --icons` for detail                       |
-| cat        | `bat`          | add `-p` when output is piped or parsed        |
-| df         | `duf`          |                                                |
-| ps         | `procs`        |                                                |
-| du         | `ncdu` / `duf` |                                                |
-| top        | `btop`         | interactive monitoring                         |
-| man        | `tldr`         | practical examples first, then man             |
-
-Also:
-
-- `jq` for any JSON parsing/filtering
-- `gh` for GitHub API/PR/issue operations instead of raw curl
-- `just` — if a justfile exists, read it and use `just <recipe>` for common tasks
-- `hyperfine` for benchmarking commands
-- `git` diffs render via `delta` (configured as the global pager)
-
-Caveats:
-
-- These tools colorize output; when piping or parsing, add `-p`/`--plain` or pipe through `cat`.
-- For POSIX sh scripts, still use POSIX utilities.
-- If a tool is missing, fall back to the GNU default rather than failing the command.
-- Pi provides native `read`, `write`, `edit`, `bash`, `grep`, `find`, and `ls` tools. Use the
-  dedicated tools for file operations and code search; use `rg`/`fd`/`eza` inside bash when
-  constructing shell commands.
-- Package manifest: `~/git/SIGINT/dotfiles/install-cli-tools.sh` installs all of these on either host.
-
-## pi workflow
-
-Packages are managed by `pi` (`pi list`, `pi install`, `pi remove`, `pi update`); do not keep a
-second list here. Local extensions and skills load from `~/.pi/agent/`.
-
-- **Delegation** — `subagent` spawns focused children; built-ins are `scout`, `researcher`,
-  `worker`, `reviewer`, `oracle`, and `delegate`. Recommended loop:
-  `clarify → scout → worker → fresh reviewers → worker`.
-- **Tasks** — pi-tasks gives `TaskCreate`/`TaskList`/`TaskGet`/`TaskUpdate`/`TaskOutput`/
-  `TaskStop`/`TaskExecute`, `/tasks`, and a live widget. Create tasks for 3+ step work, mark
-  `in_progress` before starting and `completed` when done. `TaskExecute` and auto-cascade are
-  inert: they need a subagents extension speaking pi-tasks' `subagents:rpc` protocol, which
-  nicobailon's `pi-subagents` does not implement — delegate with the `subagent` tool instead.
-- **Research** — `web_search` uses SearXNG where a backend is available; do not assume it is
-  installed or start one. `fetch_content` and `get_search_content` fetch URLs directly. Without
-  search, use known primary-source URLs or report the limitation. Search is for discovery, then
-  fetch primary sources; prefer the `researcher` subagent for multi-angle work and reach for
-  `pdftotext`, `yt-dlp`, or `gh` when a task needs those formats. Return a cited brief, not raw
-  HTML.
-- **Questions** — `ask_user_question` (pi-ask) for structured 1–4 question dialogs.
-- **Config** — `~/.pi/agent/settings.json` (global), `.pi/settings.json` (project). Themes are
-  the `hyper-term-*` set in `~/.pi/agent/themes/`; they hot-reload. `/reload` picks up
-  extensions, skills, prompts, themes, and context files.
-
 ## Subagents
 
 **Use subagents when the work benefits from delegation.** Good fits include codebase recon,
 research, independent review, parallel checks, and mechanical edits with a clear spec. Do not
 delegate trivial one-step operations or work where the child lacks the context to be safe.
 
-Choose a model and thinking level appropriate to the task. Keep model names, provider defaults,
-pricing, and fallback behavior in Pi's live settings and package documentation rather than in
-this general instruction file.
+Choose a model and thinking level appropriate to the task; keep model names and pricing in
+Pi's settings, not here.
 
-**Delegate blocking work.** When an orchestrating agent needs to wait, poll, or monitor for a
-non-trivial amount of time, it must use an asynchronous subagent rather than blocking the main
-agent. Examples include observing CI/CD pipeline runs, deployments, long-running commands,
-external jobs, or service health checks. For passive monitoring, use the cheapest/fastest model
-that can reliably inspect the runner and recognize completion or failure; reserve more capable
-models for diagnosis or remediation. Give the monitoring subagent a clear completion condition
-and ask it to return the terminal status, relevant logs, and any failure details. Continue
-useful work in the main agent where possible, and resume or act on the subagent's result when it
-completes. Do not repeatedly poll the same task from the main agent when a subagent can monitor
-it.
+**Delegate blocking work.** When you'd wait, poll, or monitor — CI, deploys, long commands,
+external jobs, health checks — hand it to an async subagent with a clear completion condition,
+and keep working instead of polling. Use the cheapest model that can reliably recognize
+done/failed, and return the terminal status, relevant logs, and failure details.
+
+Children see nothing of your conversation: pass every path, constraint, and expected output
+format. A child's summary is a self-report — verify any external side effect yourself before
+calling it done.
 
 ## Coding Principles and Rules
 
@@ -152,21 +84,17 @@ it.
   flow when it is clearer or more efficient.
 - Do not introduce custom generic abstractions unless they provide meaningful type safety or
   eliminate real duplication.
-- Avoid nested control flow: use guards, invert conditions, or extract cohesive operations.
 - Prefer immutable records or simple data classes for data.
 - Define interfaces only at meaningful boundaries.
 - Prefer unary or binary functions where practical. For more inputs, introduce cohesive
   parameter objects.
-- Write self-explanatory code. Comment only what the code cannot say for itself; see Comments.
 - Make it work, then make it correct, then make it fast.
 - For behavior changes, write or update a focused test first when practical. For documentation,
   configuration, and mechanical changes, use the checks appropriate to the change; do not add
   a test solely to satisfy a test-first rule.
 - Write fast, deterministic tests that do not depend on external services.
 - Fail fast and keep the system responsive.
-- Avoid hot-path allocations: pre-size collections when their size is known, and prefer
-  arena, region, or pool allocation for many short-lived values sharing a lifetime where the
-  runtime supports it. Profile before optimizing allocations.
+- Pre-size collections when their size is known; profile before optimizing allocations.
 - Keep reference and variable names consistent with their class names.
 - Prefer composition over inheritance.
 
@@ -216,10 +144,11 @@ repetition, and restatement.
 - Keep the feedback signals: exact error messages, exit codes, invariants, and validation
   checks a reader uses to verify behavior; compress the prose around them, never the signals.
 - One minimal runnable example of the common path; optional variants belong in the signature.
-- Explain "why" only as a present-tense constraint ("orders ship only after 14:00 UTC"), never
-  as a story. No decisions, rationale, or rejected options.
-- No narration of change: no "added", "updated", "now supports", "previously", dates, or
-  release history. Runtime and dependency version requirements are current facts and belong.
+- Explain "why" only for business or operational facts that constrain behavior — deadlines,
+  limits, policies, external contracts — in the present tense ("orders ship only after 14:00
+  UTC"). No design rationale, rejected alternatives, or change history ("added", "now
+  supports", "previously"). Runtime and dependency version requirements are current facts and
+  belong.
 - No filler: no background, motivation, marketing adjectives ("simple", "robust", "seamless"),
   or empty template headings ("Overview", "Summary").
 - If deleting a sentence leaves the reader equally able to act, delete it. Prefer short
@@ -308,31 +237,3 @@ Structure is design, and it is a stronger lever on complexity than any single fu
 - Never commit secrets, keys, or credentials. `~/.pi/agent/auth.json` and `.env` files stay out.
 - Prefer small, focused commits with an imperative subject line; match the surrounding
   repository's conventions when they differ.
-
-## Configuration and activation
-
-- Keep source configuration separate from runtime state. Edit authoritative source files in
-  `~/git/pi-config`, then review and promote them into `~/.pi/agent/` deliberately.
-- Pi packages are managed natively with `pi install`, `pi remove`, `pi update`, and `pi list`.
-  Do not reintroduce generated generations, deployment receipts, custom lockfiles, or a second
-  package manager around Pi.
-- Runtime settings, credentials, sessions, caches, and installed package stores are local
-  state. Never commit credentials, transcripts, caches, or private configuration.
-- Installation, publication, and `/reload` are separate actions. A source edit does not
-  activate itself. Verify JSON, frontmatter, extension tests, and package discovery first.
-- When voice is enabled, use `speak` for failures, requests needing user input, long-running
-  completion, or substantial completed user work. Keep routine replies silent and never speak
-  logs, code, commands, credentials, or sensitive paths.
-
-## Herdr
-
-Sessions on this machine may run inside Herdr (terminal workspace manager).
-Use the `herdr` skill only when the user explicitly mentions Herdr or asks to
-inspect or control panes, tabs, workspaces, commands, or another agent — not
-merely because a task could benefit from a background terminal, delegation, or
-parallel work. The skill snapshot lives in this repository
-(`config/skills/herdr/SKILL.md`) and is promoted to
-`~/.agents/skills/herdr/SKILL.md`, where Pi discovers it. Verify `HERDR_ENV=1`
-first; if unset, you are not inside Herdr and its CLI cannot control the
-session. `herdr --skill` remains the upstream authority for current command
-syntax; re-capture the skill file after a Herdr update.
