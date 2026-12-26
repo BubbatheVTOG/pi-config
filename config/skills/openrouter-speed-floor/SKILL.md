@@ -21,12 +21,12 @@ model ID ─ bench floors ─ table + chart ─ user picks letter ─ edit model
 
 ```bash
 python3 scripts/speed_floor_bench.py --model <author/slug> \
-  --floors baseline,150:100,250:150,300:180 --n 20 --plot /tmp/speed-floor.html
+  --floors baseline,150:100,200:130,230:145,240:148,250:150,300:180 --n 20 --plot /tmp/speed-floor.html
 ```
 
 | Flag | Effect |
 | --- | --- |
-| `--floors` | comma list of `p50:p90` pairs, plus `baseline` for no floor (default `baseline,150:100,250:150,300:180`) |
+| `--floors` | comma list of `p50:p90` pairs, plus `baseline` for no floor (default `baseline,150:100,200:130,230:145,240:148,250:150,300:180`); the default pair 230/145 and 240/148 brackets the usual price cliff |
 | `--n` | probes per floor, default 20 — fewer than ~15 is noise |
 | `--mix fresh:cached:out` | override the assumed token mix; default is a cache-heavy coding-agent month (18.5M fresh / 676M cached / 4.5M out) scaled to 699M tokens |
 | `--plot PATH` | write a self-contained HTML/SVG scatter plus legend table; the same run saves `PATH.json` |
@@ -34,8 +34,10 @@ python3 scripts/speed_floor_bench.py --model <author/slug> \
 | `--json` | machine-readable output |
 
 The table prints, per floor: `id` (A, B, C…), setting, median and p10 tokens/s, billed $/M on the
-probe prompt, projected $/month at the token mix, and the top providers. The chart's dots carry
-the same IDs, so the user can answer "set it to B".
+probe prompt, projected $/month at the token mix, and the top providers. The chart labels each
+dot with a letter badge beside it (leader line when offset), plots cost on a log axis and keeps
+every badge collision-free, so the user can answer "set it to B"; the full setting and $/month
+are in the legend table under the plot.
 
 **How the monthly figure is computed.** Each probe's `usage.cost` is matched against every price
 tier the serving provider offers for that model, so a floor that lands on a provider's `/fast`
@@ -47,6 +49,11 @@ fast tiers 5–10×). The matched tiers are then applied to the assumed token mi
 Decision rule: the cheapest floor whose median *and* p10 clear the speed the user wants, without
 the provider mix collapsing onto one fast tier. Projections swing run to run — read the range bar
 (the cheapest-to-priciest tier that served probes), not one dollar figure.
+
+When the table shows a steep price jump between two adjacent floors, do not interpolate: run the
+bench again with a floor or two between them to find where the cliff starts. On DeepSeek 1214
+every floor from 200/130 through 230/145 sat on one ~$8–12 plateau at ~300 t/s; the cliff sat
+between 230/145 and 240/148, which turned a $11.50 bill into $20 for ~15% more speed.
 
 ## 3. Write it into models.json
 

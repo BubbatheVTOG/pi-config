@@ -253,64 +253,165 @@ def _ranked_providers(point):
     return sorted(point["providers"].items(), key=lambda kv: (-kv[1], kv[0] or ""))
 
 
+def _badge_size(text):
+    """Letter-badge bounding box (w, h)."""
+    return 15.0 + len(text) * 6.6, 19.0
+
+
+def _badge_candidates(cx, cy, w, h):
+    """Top-left positions around a dot, nearest first, then outward."""
+    out = []
+    for gap in (9, 16, 26, 38, 52):
+        out.extend([
+            (cx + gap, cy - gap * 0.75 - h),
+            (cx + gap, cy + gap * 0.75),
+            (cx - gap - w, cy - gap * 0.75 - h),
+            (cx - gap - w, cy + gap * 0.75),
+            (cx - w / 2, cy - gap - h),
+            (cx - w / 2, cy + gap),
+            (cx + gap, cy - h / 2),
+            (cx - gap - w, cy - h / 2),
+        ])
+    return out
+
+
+def _rects_overlap(a, b, pad=0.0):
+    ax, ay, aw, ah = a
+    bx, by, bw, bh = b
+    return (ax < bx + bw + pad and bx < ax + aw + pad and ay < by + bh + pad and by < ay + ah + pad)
+
+
+def _badge_fits(rect, placed, obstacles, bounds):
+    bx0, by0, bx1, by1 = bounds
+    x, y, w, h = rect
+    if x < bx0 or y < by0 or x + w > bx1 or y + h > by1:
+        return False
+    if any(_rects_overlap(rect, p, 3.0) for p in placed):
+        return False
+    return not any(_rects_overlap(rect, o, 2.0) for o in obstacles)
+
+
+def _place_badge(cx, cy, w, h, placed, obstacles, bounds):
+    """First free candidate; if none is free, the least-overlapping one."""
+    best, best_score = None, None
+    for x, y in _badge_candidates(cx, cy, w, h):
+        rect = (x, y, w, h)
+        if _badge_fits(rect, placed, obstacles, bounds):
+            return rect
+        score = sum(_rects_overlap(rect, p, 3.0) for p in placed) + sum(_rects_overlap(rect, o, 2.0) for o in obstacles)
+        if best_score is None or score < best_score:
+            best, best_score = rect, score
+    return best
+
+
+def _log_ticks(lo, hi):
+    """1-2-5 ticks inside [lo, hi] for a log axis."""
+    ticks = []
+    for exp in range(math.floor(math.log10(lo)), math.ceil(math.log10(hi)) + 1):
+        for mult in (1, 2, 5):
+            val = mult * 10.0 ** exp
+            if lo <= val <= hi:
+                ticks.append(val)
+    return ticks
+
+
 def _render_svg(model, points, meta):
-    width, height = 840, 500
-    left, right, top, bottom = 78, 34, 72, 62
+    width, height = 880, 540
+    left, right, top, bottom = 84, 32, 86, 74
     xs = [p["median_tps"] for p in points]
-    y_max = max(p.get("monthly_hi", p["monthly_usd"]) for p in points)
     x_start, x_end, x_ticks = _nice_ticks(min(xs) * 0.9, max(xs) * 1.08, 4)
-    _, y_end, y_ticks = _nice_ticks(0.0, y_max * 1.15, 4)
-    y_end = max(y_end, 1e-6)
+    y_min = max(min(p.get("monthly_lo", p["monthly_usd"]) for p in points) * 0.82, 0.01)
+    y_max = max(p.get("monthly_hi", p["monthly_usd"]) for p in points) * 1.12
+    log_min, log_max = math.log10(y_min), math.log10(y_max)
+    y_ticks = _log_ticks(y_min, y_max)
     plot_w, plot_h = width - left - right, height - top - bottom
+    plot_bottom = top + plot_h
 
     def sx(value):
         return left + (value - x_start) / (x_end - x_start) * plot_w
 
     def sy(value):
-        return top + plot_h - value / y_end * plot_h
+        return top + plot_h - (math.log10(max(value, 1e-9)) - log_min) / (log_max - log_min) * plot_h
 
-    parts = ['<svg viewBox="0 0 %d %d" width="100%%" role="img">' % (width, height)]
-    parts.append('<rect x="%d" y="%d" width="%d" height="%d" fill="none" stroke="var(--border,#444)" stroke-width="1"/>'
-                 % (left, top, plot_w, plot_h))
+    parts = ['<svg viewBox="0 0 %d %d" width="100%%" role="img" xmlns="http://www.w3.org/2000/svg">' % (width, height)]
+    parts.append('<style>text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}</style>')
+
     for yv in y_ticks:
-        if yv > 0:
-            parts.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="var(--border,#444)" stroke-dasharray="3 3" opacity="0.5"/>'
+        if yv > y_min:
+            parts.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="var(--border,#444)" stroke-width="1" stroke-dasharray="2 4" opacity="0.7"/>'
                          % (left, sy(yv), left + plot_w, sy(yv)))
-        parts.append('<text x="%d" y="%.1f" text-anchor="end" font-size="11" fill="var(--muted-foreground,#aaa)">$%g</text>'
-                     % (left - 8, sy(yv) + 4, yv))
+        parts.append('<text x="%d" y="%.1f" text-anchor="end" font-size="11" fill="var(--muted-foreground,#9aa)">$%g</text>'
+                     % (left - 10, sy(yv) + 4, yv))
     for xv in x_ticks:
-        parts.append('<text x="%.1f" y="%d" text-anchor="middle" font-size="11" fill="var(--muted-foreground,#aaa)">%g</text>'
-                     % (sx(xv), top + plot_h + 18, xv))
-    parts.append('<text x="%d" y="%d" text-anchor="middle" font-size="12" fill="var(--foreground,#ddd)">speed — median tokens/sec</text>'
-                 % (left + plot_w // 2, height - 16))
-    parts.append('<text x="16" y="%d" text-anchor="middle" font-size="12" fill="var(--foreground,#ddd)" transform="rotate(-90 16 %d)">projected cost — $/month</text>'
-                 % (top + plot_h // 2, top + plot_h // 2))
-    parts.append('<text x="%d" y="22" font-size="14" font-weight="600" fill="var(--foreground,#eee)">%s — speed vs monthly cost</text>'
-                 % (left, _esc(model.split("/")[-1])))
+        parts.append('<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="var(--border,#444)" opacity="0.8"/>'
+                     % (sx(xv), plot_bottom, sx(xv), plot_bottom + 5))
+        parts.append('<text x="%.1f" y="%d" text-anchor="middle" font-size="11" fill="var(--muted-foreground,#9aa)">%g</text>'
+                     % (sx(xv), plot_bottom + 20, xv))
+    parts.append('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="var(--border,#555)" stroke-width="1.2"/>'
+                 % (left, top, left, plot_bottom))
+    parts.append('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="var(--border,#555)" stroke-width="1.2"/>'
+                 % (left, plot_bottom, left + plot_w, plot_bottom))
+    parts.append('<text x="24" y="26" font-size="15" font-weight="650" fill="var(--foreground,#eee)">%s — speed vs monthly cost</text>'
+                 % _esc(model.split("/")[-1]))
     if meta:
-        parts.append('<text x="%d" y="42" font-size="11" fill="var(--muted-foreground,#aaa)">%s</text>'
-                     % (left, _esc(meta)))
+        parts.append('<text x="24" y="46" font-size="11" fill="var(--muted-foreground,#9aa)">%s</text>' % _esc(meta))
+    parts.append('<text x="%.1f" y="%d" text-anchor="middle" font-size="12" fill="var(--foreground,#ddd)">median tokens per second</text>'
+                 % (left + plot_w / 2, height - 16))
+    parts.append('<text x="18" y="%.1f" text-anchor="middle" font-size="12" fill="var(--foreground,#ddd)" transform="rotate(-90 18 %.1f)">projected cost ($/month, log scale)</text>'
+                 % (top + plot_h / 2, top + plot_h / 2))
 
     ordered = sorted(points, key=lambda p: p["median_tps"])
-    curve = _smooth_path([(sx(p["median_tps"]), sy(p["monthly_usd"])) for p in ordered])
-    if curve:
-        parts.append('<path d="%s" fill="none" stroke="var(--accent,#6ea8fe)" stroke-width="2" opacity="0.55"/>' % curve)
-    for index, point in enumerate(ordered):
-        cx, cy = sx(point["median_tps"]), sy(point["monthly_usd"])
+    coords = [(sx(p["median_tps"]), sy(p["monthly_usd"])) for p in ordered]
+    obstacles = []
+    for point, (cx, cy) in zip(ordered, coords):
+        obstacles.append((cx - 8, cy - 8, 16, 16))
+        lo, hi = point.get("monthly_lo", point["monthly_usd"]), point.get("monthly_hi", point["monthly_usd"])
+        y_lo, y_hi = sy(lo), sy(hi)
+        if abs(y_lo - y_hi) > 18:
+            obstacles.append((cx - 4, min(y_lo, y_hi), 8, abs(y_lo - y_hi)))
+
+    for point, (cx, cy) in zip(ordered, coords):
+        lo, hi = point.get("monthly_lo", point["monthly_usd"]), point.get("monthly_hi", point["monthly_usd"])
+        y_lo, y_hi = sy(lo), sy(hi)
+        parts.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="var(--muted-foreground,#888)" stroke-width="1.2" opacity="0.55"/>'
+                     % (cx, y_hi, cx, y_lo))
+        if abs(y_lo - y_hi) > 3:
+            for yy in (y_lo, y_hi):
+                parts.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="var(--muted-foreground,#888)" stroke-width="1.2" opacity="0.55"/>'
+                             % (cx - 4, yy, cx + 4, yy))
+
+    badge_bounds = (12.0, 56.0, width - 12.0, plot_bottom - 2.0)
+    placed = []
+    badges = []
+    for point, (cx, cy) in zip(ordered, coords):
+        label = point.get("id", "")
+        bw, bh = _badge_size(label)
+        rect = _place_badge(cx, cy, bw, bh, placed, obstacles, badge_bounds)
+        placed.append(rect)
+        badges.append(rect)
+
+    for rect, (cx, cy) in zip(badges, coords):
+        x, y, w, h = rect
+        nx = min(max(cx, x), x + w)
+        ny = min(max(cy, y), y + h)
+        if (nx - cx) ** 2 + (ny - cy) ** 2 > 36:
+            parts.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="var(--muted-foreground,#888)" stroke-width="1" opacity="0.6"/>'
+                         % (cx, cy, nx, ny))
+
+    for point, (cx, cy) in zip(ordered, coords):
         provs = ", ".join("%s x%d" % (p or "?", k) for p, k in _ranked_providers(point))
         lo, hi = point.get("monthly_lo", point["monthly_usd"]), point.get("monthly_hi", point["monthly_usd"])
         title = "%s — %s | %.0f t/s median (p10 %.0f) | $%.2f/mo (provider range $%.2f-$%.2f) | %s" % (
             point.get("id", ""), short_floor(point["floor"]), point["median_tps"], point["p10_tps"],
             point["monthly_usd"], lo, hi, provs)
-        anchor_end = cx > left + plot_w - 120
-        tx = cx - 12 if anchor_end else cx + 12
-        ty = cy - 12 if index % 2 == 0 else cy + 24
-        parts.append('<g><title>%s</title><line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="var(--muted-foreground,#888)" stroke-width="2"/>'
-                     '<circle cx="%.1f" cy="%.1f" r="8" fill="var(--accent,#6ea8fe)" stroke="var(--foreground,#fff)" stroke-width="1"/>'
-                     '<text x="%.1f" y="%.1f" font-size="11" text-anchor="%s" fill="var(--foreground,#ddd)">%s · %s · $%.2f</text></g>'
-                     % (_esc(title), cx, sy(hi), cx, sy(lo), cx, cy, tx, ty,
-                        "end" if anchor_end else "start", _esc(point.get("id", "")),
-                        _esc(short_floor(point["floor"])), point["monthly_usd"]))
+        parts.append('<g><title>%s</title><circle cx="%.1f" cy="%.1f" r="5.5" fill="var(--accent,#6ea8fe)" stroke="var(--background,#111)" stroke-width="2"/></g>'
+                     % (_esc(title), cx, cy))
+
+    for point, rect in zip(ordered, badges):
+        x, y, w, h = rect
+        parts.append('<g><rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="5" fill="var(--card,#161616)" stroke="var(--accent,#6ea8fe)" stroke-width="1"/>'
+                     '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent,#6ea8fe)">%s</text></g>'
+                     % (x, y, w, h, x + w / 2, y + h - 6.5, _esc(point.get("id", ""))))
     parts.append("</svg>")
     return "".join(parts)
 
@@ -321,22 +422,29 @@ def render_plot(model, results, out_path, meta=None):
     if not points:
         return None
     rows = "".join(
-        "<tr><td><b>%s</b></td><td>%s</td><td>%.0f</td><td>%.0f</td><td>$%.2f</td></tr>" % (
+        "<tr><td><span class='badge'>%s</span></td><td>%s</td><td class='num'>%.0f</td>"
+        "<td class='num'>%.0f</td><td class='num'>$%.2f</td></tr>" % (
             _esc(p.get("id", "")), _esc(_floor_cell(p["floor"])), p["median_tps"], p["p10_tps"], p["monthly_usd"])
         for p in results if "monthly_usd" in p)
-    legend = ("<table><thead><tr><th>ID</th><th>speed-floor setting</th><th>median t/s</th><th>p10 t/s</th>"
-              "<th>$/month</th></tr></thead><tbody>%s</tbody></table>" % rows)
+    legend = ("<table class='legend'><thead><tr><th>ID</th><th>speed-floor setting</th><th class='num'>median t/s</th>"
+              "<th class='num'>p10 t/s</th><th class='num'>$/month</th></tr></thead><tbody>%s</tbody></table>" % rows)
     notes = ("<p class='note'>Each letter is one speed-floor setting (the floor asks OpenRouter for endpoints at least "
-             "that fast; baseline = no floor). Vertical bar = monthly cost range between the cheapest and priciest "
-             "tier that served the probes. Curve joins settings in order of speed. $/month is estimated from the "
-             "assumed coding-agent token mix (or --mix).</p>")
-    page = ("<!doctype html><html><head><meta charset='utf-8'><title>%s speed floor</title>"
-            "<style>body{margin:16px;font-family:system-ui,sans-serif;background:var(--background,#111);color:var(--foreground,#ddd)}"
-            "svg{max-width:900px}table{border-collapse:collapse;margin-top:12px;font-size:12px}"
-            "td,th{padding:3px 10px;border-bottom:1px solid var(--border,#333);text-align:left}"
-            "th{color:var(--muted-foreground,#aaa);font-weight:500}"
-            ".note{max-width:880px;font-size:11px;line-height:1.5;color:var(--muted-foreground,#aaa)}</style></head>"
-            "<body>%s%s%s</body></html>") % (_esc(model.split("/")[-1]), _render_svg(model, points, meta), legend, notes)
+             "that fast; baseline = no floor). The letter badge sits beside its dot (hover a dot for the full breakdown). "
+             "Vertical bar = monthly cost range between the cheapest and priciest provider that served the probes. "
+             "The cost axis is log-scaled so the cheap end stays readable. $/month is estimated from Hermes token usage and checked against OpenRouter billed charges.</p>")
+    page = ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<title>%s speed floor</title>"
+            "<style>body{margin:0;padding:18px 20px 22px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;"
+            "background:var(--background,#111);color:var(--foreground,#ddd);-webkit-font-smoothing:antialiased}"
+            ".wrap{max-width:940px}svg{display:block;width:100%%;max-width:900px;height:auto}"
+            "table.legend{border-collapse:collapse;margin-top:16px;font-size:12.5px;width:100%%;max-width:900px}"
+            "table.legend td,table.legend th{padding:5px 12px;border-bottom:1px solid var(--border,#333);text-align:left}"
+            "table.legend th{color:var(--muted-foreground,#9aa);font-weight:500;font-size:11.5px}"
+            "table.legend .num{text-align:right;font-variant-numeric:tabular-nums}"
+            ".badge{display:inline-block;min-width:20px;padding:1px 4px;border:1px solid var(--accent,#6ea8fe);border-radius:5px;"
+            "color:var(--accent,#6ea8fe);font-size:10.5px;font-weight:700;text-align:center;line-height:15px}"
+            ".note{max-width:900px;font-size:12px;line-height:1.55;color:var(--muted-foreground,#9aa);margin:14px 0 0}</style></head>"
+            "<body><div class='wrap'>%s%s%s</div></body></html>") % (_esc(model.split("/")[-1]), _render_svg(model, points, meta), legend, notes)
     with open(out_path, "w", encoding="utf-8") as fh:
         fh.write(page)
     return out_path
@@ -386,7 +494,7 @@ def _print_report(args, results, mix, mix_source):
 def main():
     ap = argparse.ArgumentParser(description="Benchmark OpenRouter speed floors for one model.")
     ap.add_argument("--model", help="author/slug (required unless --from-json)")
-    ap.add_argument("--floors", default="baseline,150:100,250:150,300:180",
+    ap.add_argument("--floors", default="baseline,150:100,200:130,230:145,240:148,250:150,300:180",
                     help="comma list of p50:p90 pairs plus 'baseline'")
     ap.add_argument("--n", type=int, default=20, help="requests per floor (default 20)")
     ap.add_argument("--max-tokens", type=int, default=160, help="completion budget per probe")
@@ -442,8 +550,8 @@ def main():
             print("\nplot written: %s" % written)
         else:
             print("\nplot skipped: no floor had a monthly projection", file=sys.stderr)
-    print("\nPick the cheapest floor whose median and p10 clear the speed you want, then put it in the")
-    print("pi provider block as compat.openRouterRouting.preferred_min_throughput.")
+    print("\nPick the cheapest floor whose median and p10 clear the speed you want, then put it in")
+    print("the request's provider.preferred_min_throughput (or your harness's routing config).")
     return 0
 
 
