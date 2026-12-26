@@ -39,14 +39,13 @@ Needs `OPENROUTER_API_KEY` in the environment (stdlib Python 3 only).
 
 The script prints the estimated probe cost first and lowers `--probes-per-floor` if it exceeds `--budget-usd`.
 The CLI table matches the HTML table column-for-column (ID + live, setting, median/p10/p90 t/s,
-$/month, provider range, $/100 t/s, vs live, providers, next cheaper, ◆), followed by billed $/M
+$/month, provider range, $/100 t/s, vs live, ◆), followed by billed $/M
 with top providers and the full provider mix — so a text-only harness with no image/HTML viewer
 sees the same decision data as the chart (the chart is self-contained inline SVG, no image tooling
 needed to write it; the full variant is in `PATH.json`). The chart labels each
 dot with a small letter beside it (halo, collision-checked), vertical provider-range bars, a line
 joining settings in speed order, and a log cost axis; the legend table carries median/p10/p90 t/s,
-$/month, provider range, $/100 t/s, `vs live` deltas, provider count · top provider, `next cheaper`
-floor, and `◆` for Pareto-optimal floors (no cheaper floor is at least as fast). The same letters
+$/month, provider range, $/100 t/s, `vs live` deltas, and `◆` for Pareto-optimal floors (no cheaper floor is at least as fast). The same letters
 let the user answer "set it to B".
 
 **How the monthly figure is computed.** Each probe's `usage.cost` is matched against every price

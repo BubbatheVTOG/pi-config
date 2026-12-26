@@ -503,26 +503,6 @@ def _vs_live(point, current_point):
     return "%+.0f%% · %s" % (speed, money)
 
 
-def _providers_summary(point):
-    ranked = _ranked_providers(point)
-    if not ranked:
-        return "—"
-    top, count = ranked[0]
-    return "%d · %s×%d" % (len(point["providers"]), top or "?", count)
-
-
-def _next_lower(point, points):
-    """Closest floor that is strictly cheaper than this one."""
-    cheaper = [q for q in points if q["monthly_usd"] < point["monthly_usd"] - 0.005]
-    if not cheaper:
-        return None
-    return max(cheaper, key=lambda q: (q["monthly_usd"], _neg_id(q.get("id", ""))))
-
-
-def _neg_id(ident):
-    return tuple(-ord(c) for c in ident)
-
-
 def _pareto_ids(points):
     """IDs not dominated by another floor (faster or equal speed at no extra cost)."""
     keep = set()
@@ -553,10 +533,6 @@ def render_plot(model, results, out_path, meta=None, current=None, mix_source=No
             return "$%.2f-$%.2f" % (point["monthly_lo"], point["monthly_hi"])
         return "—"
 
-    def _next_cheaper(point):
-        prev = _next_lower(point, points)
-        return "%s · $%.2f" % (prev.get("id", ""), prev["monthly_usd"]) if prev else "—"
-
     rows = []
     for p in results:
         if "monthly_usd" not in p:
@@ -574,15 +550,13 @@ def render_plot(model, results, out_path, meta=None, current=None, mix_source=No
             _esc(_range(p)),
             _esc("$%.2f" % (p["monthly_usd"] / p["median_tps"] * 100 if p.get("median_tps") else 0)),
             _esc(_vs_live(p, current_point)),
-            _esc(_providers_summary(p)),
-            _esc(_next_cheaper(p)),
             "<span title='not dominated by a cheaper, at-least-as-fast floor'>◆</span>" if p.get("id") in pareto else "",
         ]
         cls = " class='current'" if p is current_point else ""
         rows.append("<tr%s>%s</tr>" % (cls, "".join(
             ("<td>%s</td>" if i != 0 else "<td class='id-cell'>%s</td>") % c for i, c in enumerate(cells))))
     heads = ["ID", "speed-floor setting", "median t/s", "p10 t/s", "p90 t/s", "$/month", "provider range",
-             "$/100 t/s", "vs live", "providers", "next cheaper", "◆"]
+             "$/100 t/s", "vs live", "◆"]
     head_cells = "".join("<th%s>%s</th>" % (" class='num'" if i in (2, 3, 4, 5, 7) else "", h)
                          for i, h in enumerate(heads))
     legend = "<table class='legend'><thead><tr>%s</tr></thead><tbody>%s</tbody></table>" % (head_cells, "".join(rows))
@@ -597,7 +571,7 @@ def render_plot(model, results, out_path, meta=None, current=None, mix_source=No
         check_note = " Billed check: actual = %.2f× the price-table estimate." % calibration["ratio"]
     notes = ("<p class='note'>Each letter is one speed-floor setting (baseline = no floor). Cost is on a log axis. "
              "The bar spans the cheapest to priciest provider that served the probes. ◆ means no cheaper floor is "
-             "at least as fast; 'next cheaper' is the closest cheaper row. " + mix_note + "." + check_note +
+             "at least as fast. " + mix_note + "." + check_note +
              " Hover a dot for its provider mix.</p>")
     page = ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             "<title>%s speed floor</title>"
@@ -655,20 +629,17 @@ def _print_report(args, results, mix, mix_source, current=None):
         return "—"
 
     heads = ["ID", "speed-floor setting", "median t/s", "p10 t/s", "p90 t/s", "$/month",
-             "provider range", "$/100 t/s", "vs live", "providers", "next cheaper", "◆"]
+             "provider range", "$/100 t/s", "vs live", "◆"]
     right = {2, 3, 4, 5, 7}
     rows = []
     for p in points:
         ident = p.get("id", "") + (" live" if p is current_point else "")
-        nxt = _next_lower(p, points)
         vs = _vs_live(p, current_point) if current_point else "—"
         rows.append([
             ident, _floor_cell(p["floor"]), _cell(p, "median_tps"), _cell(p, "p10_tps"),
             _cell(p, "p90_tps"), "$%.2f" % p["monthly_usd"], _rng(p),
             "$%.2f" % (p["monthly_usd"] / p["median_tps"] * 100 if p["median_tps"] else 0),
-            vs, _providers_summary(p),
-            "%s · $%.2f" % (nxt.get("id", ""), nxt["monthly_usd"]) if nxt else "—",
-            "◆" if p.get("id") in pareto else ""])
+            vs, "◆" if p.get("id") in pareto else ""])
     def _width(text):
         return sum(2 if unicodedata.east_asian_width(ch) in ("W", "F") else 0 if unicodedata.combining(ch) else 1
                    for ch in text)
