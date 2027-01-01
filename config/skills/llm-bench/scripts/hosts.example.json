@@ -1,0 +1,16 @@
+{
+  "hosts": [
+    {
+      "name": "muse",
+      "url": "http://localhost:8001",
+      "model": "bubba",
+      "api_key": "bubba"
+    }
+  ],
+  "contexts": [1024, 2048, 4096, 8192, 16384, 32768],
+  "include_64k": false,
+  "runs": 1,
+  "max_tokens": 512,
+  "temperature": 0,
+  "timeout": 1800
+}
